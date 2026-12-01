@@ -92,7 +92,7 @@
         var totalRows = 0;
         var sizeColumns = [];
 
-        
+
         function Fn_EscapeHtml(value) {
             return $("<div>").text(value == null ? "" : value).html();
         }
@@ -131,15 +131,15 @@
 
             $("#tbodyDateWiseReport").empty();
             $("#theadDateWiseReport").html(`
-                <tr>
-                    <th>Style Code</th>
-                    <th>Buyer</th>
-                    <th>Order</th>
-                    <th>Color</th>
-                    <th>Scan Date</th>
-                    <th>Total Qty</th>
-                </tr>
-            `);
+                    <tr>
+                        <th>Style Code</th>
+                        <th>Buyer</th>
+                        <th>Order</th>
+                        <th>Color</th>
+                        <th>Scan Date</th>
+                        <th>Total Qty</th>
+                    </tr>
+                `);
 
             //$("#spTotalRowCount").html("Total Rows: 0 / 0");
         }
@@ -563,12 +563,12 @@
                 <div class="card">
                     <div class="card-body">
                         @*<div class="row mb-2">
-                            <div class="col-md-12 text-end">
-                                <span id="spTotalRowCount" style="font-weight: bold; font-size: 15px;">
-                                    Total Rows: 0 / 0
-                                </span>
-                            </div>
-                        </div>*@
+                                <div class="col-md-12 text-end">
+                                    <span id="spTotalRowCount" style="font-weight: bold; font-size: 15px;">
+                                        Total Rows: 0 / 0
+                                    </span>
+                                </div>
+                            </div>*@
 
                         <div class="table-responsive" id="reportTableContainer" style="max-height: 500px; overflow-y: auto;">
                             <table class="table table-striped table-hover table-responsive text-nowrap">
@@ -600,3 +600,19 @@
 
     </section>
 </section>
+
+<script src="~/web/js/select2.min.js"></script>
+<script type="text/javascript">
+
+    $(function () {
+
+        $("#ddlOrderNo").select2();
+        $("#ddlOperationNo").select2();
+        $("#ddlLineName").select2();
+        $("#ddlColorName").select2();
+        $("#ddlSizeName").select2();
+        $("#ddlCustomerName").select2();
+
+    });
+
+</script>
