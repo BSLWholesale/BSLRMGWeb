@@ -89,4 +89,30 @@ namespace BSLRMGWEB.Models
     }
 
 
+    public class clsPostAssemblyReport
+    {
+        public string FromDate { get; set; }
+        public string ToDate { get; set; }
+        public string OrderNo { get; set; }
+        public Int64 OperationNo { get; set; }
+        public string LineName { get; set; }
+        public string StyleCode { get; set; }
+        public string BuyerCustomer { get; set; }
+        public string ColorName { get; set; }
+        public string ShadeName { get; set; }
+        public string ScanDate { get; set; }
+        public string SizeName { get; set; }
+        public Dictionary<string, long> SizeQuantities { get; set; }
+        public Int64 Qty { get; set; }
+        public Int64 TotalQty { get; set; }
+        public string ReportType { get; set; }
+        public Int32 PageNumber { get; set; }
+        public Int32 PageSize { get; set; }
+        public Int64 TotalRows { get; set; }
+        public bool ExportAll { get; set; }
+        public int vErrorCode { get; set; }
+        public string vErrorMsg { get; set; }
+    }
+
+
 }
