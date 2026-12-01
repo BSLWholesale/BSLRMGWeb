@@ -1,0 +1,602 @@
+﻿
+@{
+    ViewBag.Title = "PostAssemblyReport";
+}
+
+@{
+
+    <link href="~/web/css/jquery-ui.css" rel="stylesheet" />
+    <script src="~/web/js/jquery-3.7.1.min.js"></script>
+    <script src="~/web/js/jquery-ui.min.js"></script>
+    <link href="~/web/css/select2.min.css" rel="stylesheet" />
+    <script src="~/Web/js/xlsx.full.min.js"></script>
+
+    <script type="text/javascript">
+
+
+        $(document).ready(function () {
+
+            $("#txtFromDate").datepicker({
+                dateFormat: "dd-M-yy",
+                defaultDate: new Date()
+            }).datepicker("setDate", new Date());
+
+            $("#txtToDate").datepicker({
+                dateFormat: "dd-M-yy",
+                defaultDate: new Date()
+            }).datepicker("setDate", new Date());
+
+            var strCriteriaDesc = "";
+            var strOpNoFieldName = " CONCAT(Descriptions, ' (', OperationNo, ')') AS Descriptions ";
+
+            Fn_Fill_DropdownList("ddlOrderNo", "OrderMaster", "OrderNo", "", "");
+            Fn_Fill_DropdownList("ddlLineName", "LineMaster", "LineName", "", "");
+
+            var strOpNoFieldName = " CONCAT(Descriptions, ' (', OperationNo, ')') AS Descriptions ";
+            Fn_Fill_DropdownList("ddlOperationNo", "PostAssemblyMaster", strOpNoFieldName, "OperationNo", strCriteriaDesc);
+
+            Fn_Fill_DropdownList("ddlColorName", "ColorMaster", "ColorName", "", "");
+            Fn_Fill_DropdownList("ddlSizeName", "SizeMaster", "SizeName", "", "");
+
+            var strCustIDFieldName = " CONCAT(vName, ' (', ID, ')') AS vName ";
+            Fn_Fill_DropdownList("ddlCustomerName", "CustomerMaster", strCustIDFieldName, "ID", strCriteriaDesc);
+
+        });
+
+
+
+        function Fn_Fill_DropdownList(ddlName, strTBLName, strFieldName, strValueField, strCriteria) {
+
+            var clsRequestDropdown = {};
+            clsRequestDropdown.vFieldName = strFieldName;
+            clsRequestDropdown.vValueField = strValueField;
+            clsRequestDropdown.vTBLName = strTBLName;
+            clsRequestDropdown.vCriteria = strCriteria;
+
+            $("#" + ddlName).html('');
+            var dropdown = ''; var dropdown1 = "";
+            dropdown1 = "<option value='0'>--Select--</option>";
+            $("#" + ddlName).append(dropdown1);
+
+            $.ajax({
+                type: "POST",
+                url: '/Home/Fn_Fill_DropdownList',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                data: JSON.stringify(clsRequestDropdown),
+                success: function (data) {
+                    var obj = JSON.parse(data.message);
+                    for (var i = 0; i < obj.length; i++) {
+                        if (strValueField == "") {
+                            dropdown += "<option value='" + obj[i].vFieldName + "'>" + obj[i].vFieldName + "</option>";
+                        }
+                        else {
+                            dropdown += "<option value='" + obj[i].vValueField + "'>" + obj[i].vFieldName + "</option>";
+                        }
+                    }
+                    $("#" + ddlName).append(dropdown);
+                },
+                error: function (err) {
+                    alert(err);
+                }
+            });
+        }
+
+
+
+        var currentPage = 1;
+        var pageSize = 500;
+        var isLoading = false;
+        var hasMoreData = true;
+        var rCount = 0;
+        var totalRows = 0;
+        var sizeColumns = [];
+
+        
+        function Fn_EscapeHtml(value) {
+            return $("<div>").text(value == null ? "" : value).html();
+        }
+
+
+        // Sort size columns numerically where possible
+        function Fn_SortSizeColumns(columns) {
+
+            return columns.sort(function (a, b) {
+
+                var numA = Number(a);
+                var numB = Number(b);
+
+                if (a !== "" && b !== "" && Number.isFinite(numA) && Number.isFinite(numB)) {
+                    return numA - numB;
+                }
+
+                return a.localeCompare(b, undefined, {
+                    numeric: true,
+                    sensitivity: "base"
+                });
+
+            });
+
+        }
+
+
+        // Reset report
+        function Fn_ResetPostAssemblyReport() {
+
+            currentPage = 1;
+            rCount = 0;
+            totalRows = 0;
+            hasMoreData = true;
+            sizeColumns = [];
+
+            $("#tbodyDateWiseReport").empty();
+            $("#theadDateWiseReport").html(`
+                <tr>
+                    <th>Style Code</th>
+                    <th>Buyer</th>
+                    <th>Order</th>
+                    <th>Color</th>
+                    <th>Scan Date</th>
+                    <th>Total Qty</th>
+                </tr>
+            `);
+
+            //$("#spTotalRowCount").html("Total Rows: 0 / 0");
+        }
+
+
+        // Generate dynamic headers
+        function Fn_GenerateSizeHeaders() {
+
+            var headerHtml = "";
+
+            headerHtml += "<tr>";
+            headerHtml += "<th>Style Code</th>";
+            headerHtml += "<th>Buyer</th>";
+            headerHtml += "<th>Order</th>";
+            headerHtml += "<th>Color</th>";
+            headerHtml += "<th>Scan Date</th>";
+
+            // Dynamic size headings
+            for (var i = 0; i < sizeColumns.length; i++) {
+
+                headerHtml += "<th class='text-center'>" + Fn_EscapeHtml(sizeColumns[i]) + "</th>";
+
+            }
+
+            headerHtml += "<th>Total Qty</th>";
+            headerHtml += "</tr>";
+            $("#theadDateWiseReport").html(headerHtml);
+
+        }
+
+        // Fetch report
+        function Fn_Fetch_PostAssemblyReport(isScroll = false) {
+            // New search
+            if (!isScroll) {
+
+                if (isLoading) {
+                    return;
+                }
+                Fn_ResetPostAssemblyReport();
+            }
+
+            // Prevent duplicate requests
+            if (isLoading || !hasMoreData) {
+                return;
+            }
+
+            var clsPostAssemblyReport = {};
+
+            clsPostAssemblyReport.PageNumber = currentPage;
+            clsPostAssemblyReport.PageSize = pageSize;
+            clsPostAssemblyReport.FromDate = $("#txtFromDate").val();
+            clsPostAssemblyReport.ToDate = $("#txtToDate").val();
+            clsPostAssemblyReport.OrderNo = $("#ddlOrderNo").val() == 0 ? null : $("#ddlOrderNo").val();
+            clsPostAssemblyReport.OperationNo = $("#ddlOperationNo").val() == 0 ? null : $("#ddlOperationNo").val();
+            clsPostAssemblyReport.LineName = $("#ddlLineName").val() == 0 ? null : $("#ddlLineName").val();
+            clsPostAssemblyReport.ColorName = $("#ddlColorName").val() == 0 ? null : $("#ddlColorName").val();
+            clsPostAssemblyReport.SizeName = $("#ddlSizeName").val() == 0 ? null : $("#ddlSizeName").val();
+            clsPostAssemblyReport.BuyerCustomer = $("#ddlCustomerName").val() == 0 ? null : $("#ddlCustomerName").val();
+
+            isLoading = true;
+
+            $.ajax({
+                type: "POST",
+                url: "/PostAssembly/Fn_Fetch_PostAssemblyReport",
+                contentType: "application/json;charset=utf-8",
+                dataType: "json",
+                data: JSON.stringify(clsPostAssemblyReport),
+                beforeSend: function () {
+                    $("#loader").show();
+                },
+                success: function (data) {
+                    var obj = typeof data.message === "string" ? JSON.parse(data.message) : data.message;
+                    if (!obj || obj.length === 0) {
+                        hasMoreData = false;
+                        return;
+                    }
+
+                    // Check response status
+                    if (obj[0].vErrorCode != 200 || obj[0].vErrorMsg != "Success") {
+                        hasMoreData = false;
+
+                        if (!isScroll) {
+                            $("#tbodyDateWiseReport").empty();
+                            $("#spTotalRowCount").html("Total Rows: 0 / 0");
+                        }
+
+                        if (obj[0].vErrorMsg != "No records found") {
+                            Swal.fire({ title: "", text: obj[0].vErrorMsg || "No records found", icon: "info" });
+                        }
+                        return;
+                    }
+
+                    // Total records count
+                    totalRows = parseInt(obj[0].TotalRows || 0, 10);
+
+                    // Get dynamic size names from API
+                    if (currentPage === 1) {
+
+                        sizeColumns = Object.keys(
+                            obj[0].SizeQuantities || {}
+                        );
+
+                        // Sort sizes numerically
+                        Fn_SortSizeColumns(sizeColumns);
+
+                        // Generate dynamic table headers
+                        Fn_GenerateSizeHeaders();
+
+                    }
+
+                    // Generate table body
+                    var html = "";
+
+                    for (var i = 0; i < obj.length; i++) {
+
+                        html += "<tr>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].StyleCode) + "</td>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].BuyerCustomer) + "</td>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].OrderNo) + "</td>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].ColorName) + "</td>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].ScanDate) + "</td>";
+
+                        // Display each size quantity
+                        var sizeData = obj[i].SizeQuantities || {};
+
+                        for (var j = 0; j < sizeColumns.length; j++) {
+
+                            var sizeName = sizeColumns[j];
+                            var qty = sizeData[sizeName] || 0;
+                            html += "<td class='text-center'>" + qty + "</td>";
+
+                        }
+
+                        // Total quantity
+                        html += "<td class='text-center fw-bold'>" + (obj[i].TotalQty || 0) + "</td>";
+                        html += "</tr>";
+                        rCount++;
+
+                    }
+
+                    // Append rows
+                    $("#tbodyDateWiseReport").append(html);
+
+                    // Update total records count
+                    $("#spTotalRowCount").html("Total Rows: " + rCount + " / " + totalRows);
+
+                    // Next page
+                    currentPage++;
+
+                    // Stop pagination when all records are loaded
+                    if (rCount >= totalRows || obj.length < pageSize) {
+                        hasMoreData = false;
+                    }
+                },
+                error: function () {
+                    Swal.fire({ title: "", text: "Error while fetching data.", icon: "error" });
+                },
+                complete: function () {
+                    $("#loader").hide();
+                    isLoading = false;
+                }
+            });
+        }
+
+
+        function Fn_PostAssemDateWiseExcelFileDownload() {
+
+            var fileName = "PostAssemblyExcel.xlsx";
+
+            var clsPostAssemblyReport = {};
+
+            clsPostAssemblyReport.PageNumber = currentPage;
+            clsPostAssemblyReport.PageSize = pageSize;
+            clsPostAssemblyReport.ExportAll = true;
+            clsPostAssemblyReport.FromDate = $("#txtFromDate").val();
+            clsPostAssemblyReport.ToDate = $("#txtToDate").val();
+            clsPostAssemblyReport.OrderNo = $("#ddlOrderNo").val() == 0 ? null : $("#ddlOrderNo").val();
+            clsPostAssemblyReport.OperationNo = $("#ddlOperationNo").val() == 0 ? null : $("#ddlOperationNo").val();
+            clsPostAssemblyReport.LineName = $("#ddlLineName").val() == 0 ? null : $("#ddlLineName").val();
+            clsPostAssemblyReport.ColorName = $("#ddlColorName").val() == 0 ? null : $("#ddlColorName").val();
+            clsPostAssemblyReport.SizeName = $("#ddlSizeName").val() == 0 ? null : $("#ddlSizeName").val();
+            clsPostAssemblyReport.BuyerCustomer = $("#ddlCustomerName").val() == 0 ? null : $("#ddlCustomerName").val();
+
+            $.ajax({
+                type: "POST",
+                url: "/PostAssembly/Fn_Fetch_PostAssemblyReport",
+                contentType: "application/json;charset=utf-8",
+                dataType: "json",
+                data: JSON.stringify(clsPostAssemblyReport),
+                beforeSend: function () {
+                    $("#loader").show();
+                },
+                success: function (data) {
+                    var obj = typeof data.message === "string" ? JSON.parse(data.message) : data.message;
+
+                    if (!obj || obj.length === 0 || obj[0].vErrorCode != 200) {
+
+                        Swal.fire({ title: "", text: obj && obj.length ? obj[0].vErrorMsg : "No records found.", icon: "warning" });
+                        return;
+
+                    }
+
+                    // Get dynamic sizes
+                    var sizeColumns = Object.keys(obj[0].SizeQuantities || {});
+
+                    // Sort numeric sizes
+                    sizeColumns.sort(function (a, b) {
+
+                        var numA = Number(a);
+                        var numB = Number(b);
+
+                        if (Number.isFinite(numA) &&
+                            Number.isFinite(numB)) {
+                            return numA - numB;
+                        }
+
+                        return a.localeCompare(b, undefined, {
+                            numeric: true,
+                            sensitivity: "base"
+                        });
+
+                    });
+
+
+                    // Excel headers
+                    var headers = [
+                        "StyleCode",
+                        "Buyer",
+                        "Order",
+                        "Color",
+                        "Scan Date"
+                    ];
+
+
+                    // Add dynamic size columns
+                    sizeColumns.forEach(function (size) {
+                        headers.push(size);
+                    });
+
+                    headers.push("Total Qty");
+
+                    // Excel data
+                    var excelData = [];
+                    excelData.push(headers);
+
+                    // Add all records
+                    obj.forEach(function (item) {
+
+                        var rowData = [];
+
+                        rowData.push(item.StyleCode || "");
+                        rowData.push(item.BuyerCustomer || "");
+                        rowData.push(item.OrderNo || "");
+                        rowData.push(item.ColorName || "");
+                        rowData.push(item.ScanDate || "");
+
+                        var sizeData = item.SizeQuantities || {};
+
+                        sizeColumns.forEach(function (size) {
+                            rowData.push(
+                                Number(sizeData[size] || 0)
+                            );
+                        });
+
+                        rowData.push(Number(item.TotalQty || 0));
+                        excelData.push(rowData);
+
+                    });
+
+                    // Create worksheet
+                    var worksheet = XLSX.utils.aoa_to_sheet(excelData);
+
+                    // Set column widths
+                    worksheet["!cols"] = headers.map(function (header) {
+                        return {
+                            wch: Math.max(String(header).length + 5, 12)
+                        };
+
+                    });
+
+                    // Create workbook
+                    var workbook = XLSX.utils.book_new();
+
+                    XLSX.utils.book_append_sheet(workbook, worksheet, "PostAssemblyReport");
+
+                    // Download file
+                    XLSX.writeFile(workbook, fileName);
+
+                    Swal.fire({ title: "Success", text: "Excel downloaded successfully. Total Records: " + obj.length, icon: "success" });
+
+                },
+
+                error: function () {
+                    Swal.fire({ title: "", text: "Error while exporting Excel.", icon: "error" });
+                },
+                complete: function () {
+                    $("#loader").hide();
+                }
+            });
+
+        }
+
+
+
+    </script>
+
+
+    <script type="text/javascript">
+
+        $(document).ready(function () {
+
+            $("#reportTableContainer").off("scroll.postAssembly")
+                .on("scroll.postAssembly", function () {
+
+                    var container = $(this);
+                    if (container.scrollTop() + container.innerHeight() >= container[0].scrollHeight - 50) {
+                        if (!isLoading && hasMoreData) {
+                            Fn_Fetch_PostAssemblyReport(true);
+                        }
+                    }
+                });
+        });
+
+    </script>
+
+}
+
+<section id="main-content">
+    <section class="wrapper">
+        <div class="row page-titles mx-0">
+            <span><a href="javascript:void(0);"><i class="fa fa-home"></i> <b>Home</b></a></span>
+            <span><a href="javascript:void(0);"><i>></i> <b>Post Assembly</b></a></span>
+            <span><a href="javascript:void(0);"><i>></i> <b>Post Assembly Report</b></a></span>
+            <span class="pull-right" id="spTotalRowCount" style="color: black; font-weight: 800;"></span>
+        </div>
+
+        <div class="row" style="margin-top: 1%;">
+            <div class="col-xl-12 col-xxl-12 col-sm-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row">
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">From Date</label>
+                                    <input type="text" id="txtFromDate" name="txtFromDate" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">To Date</label>
+                                    <input type="text" id="txtToDate" name="txtToDate" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Order No</label>
+                                    <select id="ddlOrderNo" name="ddlOrderNo" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Post Assembly Operation</label>
+                                    <select id="ddlOperationNo" name="ddlOperationNo" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Line Name</label>
+                                    <select id="ddlLineName" name="ddlLineName" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Color</label>
+                                    <select id="ddlColorName" name="ddlColorName" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Size</label>
+                                    <select id="ddlSizeName" name="ddlSizeName" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Buyer Customer</label>
+                                    <select id="ddlCustomerName" name="ddlCustomerName" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-12">
+                                <button type="submit" id="btnExport" name="btnExport" class="btn btn-success pull-right" onclick="Fn_PostAssemDateWiseExcelFileDownload();">Export</button>
+                                <button type="submit" id="btnSubmit" name="btnSubmit" class="btn btn-primary pull-right" onclick="Fn_Fetch_PostAssemblyReport();" style="margin-right: 0.5%;">Show</button>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <div class="row" style="margin-top: 1%;">
+            <div class="col-xl-12 col-xxl-12 col-sm-12">
+                <div class="card">
+                    <div class="card-body">
+                        @*<div class="row mb-2">
+                            <div class="col-md-12 text-end">
+                                <span id="spTotalRowCount" style="font-weight: bold; font-size: 15px;">
+                                    Total Rows: 0 / 0
+                                </span>
+                            </div>
+                        </div>*@
+
+                        <div class="table-responsive" id="reportTableContainer" style="max-height: 500px; overflow-y: auto;">
+                            <table class="table table-striped table-hover table-responsive text-nowrap">
+                                <thead id="theadDateWiseReport" style="position: sticky; top: 0; z-index: 2; background-color: #E1C16E; background-image: linear-gradient(to bottom, #722F37, #DB5A6A); color: white;">
+                                    <tr>
+                                        <th>Style Code</th>
+                                        <th>Buyer</th>
+                                        <th>Order</th>
+                                        <th>Color</th>
+                                        <th>Scan Date</th>
+                                        <th>Total Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyDateWiseReport">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <div id="loader" style="margin-top: 15%; text-align: center; display: none;">
+            <img src="~/web/img/loading.gif" width="8%" />
+        </div>
+
+
+    </section>
+</section>
