@@ -71,6 +71,8 @@ namespace BSLRMGWEB.Models
         public string OrderNo { get; set; }
         public string Product { get; set; }
         public Int64 Qty { get; set; }
+        public string ColorName { get; set; }
+        public string SizeName { get; set; }
         public string vErrorMsg { get; set; }
         public int vErrorCode { get; set; }
     }
@@ -110,6 +112,8 @@ namespace BSLRMGWEB.Models
         public Int32 PageSize { get; set; }
         public Int64 TotalRows { get; set; }
         public bool ExportAll { get; set; }
+        public Int32 AppEmpID { get; set; }
+        public string AppEmpName { get; set; }
         public int vErrorCode { get; set; }
         public string vErrorMsg { get; set; }
     }
