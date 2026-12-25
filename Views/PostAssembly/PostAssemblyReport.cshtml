@@ -29,20 +29,48 @@
             var strCriteriaDesc = "";
             var strOpNoFieldName = " CONCAT(Descriptions, ' (', OperationNo, ')') AS Descriptions ";
 
-            Fn_Fill_DropdownList("ddlOrderNo", "OrderMaster", "OrderNo", "", "");
+            Fn_Fetch_AllPostAssemOrderNumbers();
+
             Fn_Fill_DropdownList("ddlLineName", "LineMaster", "LineName", "", "");
+
+            var strCriteriaEmp = "";
+            strCriteriaEmp = " AND EmpRole = 'Finishing' ";
+            var strEmpIdFieldName = " CONCAT(EmpName, ' (', EmpId, ')') AS EmpName ";
+            Fn_Fill_DropdownList("ddlOperator", "EmployeeMaster", strEmpIdFieldName, "EmpId", strCriteriaEmp);
 
             var strOpNoFieldName = " CONCAT(Descriptions, ' (', OperationNo, ')') AS Descriptions ";
             Fn_Fill_DropdownList("ddlOperationNo", "PostAssemblyMaster", strOpNoFieldName, "OperationNo", strCriteriaDesc);
-
-            Fn_Fill_DropdownList("ddlColorName", "ColorMaster", "ColorName", "", "");
-            Fn_Fill_DropdownList("ddlSizeName", "SizeMaster", "SizeName", "", "");
 
             var strCustIDFieldName = " CONCAT(vName, ' (', ID, ')') AS vName ";
             Fn_Fill_DropdownList("ddlCustomerName", "CustomerMaster", strCustIDFieldName, "ID", strCriteriaDesc);
 
         });
 
+
+
+        function Fn_Fetch_AllPostAssemOrderNumbers() {
+
+            var clsPostAssemblyOrderList = {};
+
+            $.ajax({
+                type: "POST",
+                url: "/PostAssembly/Fn_Fetch_AllPostAssemOrderNumbers",
+                contentType: "application/json;charset=utf-8",
+                dataType: "json",
+                data: JSON.stringify(clsPostAssemblyOrderList),
+                success: function (data) {
+                    var obj = JSON.parse(data.message);
+                    var ddlOrderNo = '<option value="0">--Select the Order No--</option>';
+                    for (var i = 0; i < obj.length; i++) {
+                        ddlOrderNo += '<option value="' + obj[i].OrderNo + '">' + obj[i].OrderNo + '</option>';
+                    }
+                    $("#ddlOrderNo").append(ddlOrderNo);
+                },
+                error: function (err) {
+                    alert(err);
+                }
+            });
+        }
 
 
         function Fn_Fill_DropdownList(ddlName, strTBLName, strFieldName, strValueField, strCriteria) {
@@ -83,6 +111,432 @@
         }
 
 
+        function Fn_Fetch_OrderNumberWiseColor() {
+
+            $("#ddlColorName").empty();
+
+            var clsPostAssemblyOrderList = {};
+            clsPostAssemblyOrderList.OrderNo = $("#ddlOrderNo").val();
+
+            $.ajax({
+                type: "POST",
+                url: "/PostAssembly/Fn_Fetch_OrderNumberWiseColor",
+                contentType: "application/json;charset=utf-8",
+                dataType: "json",
+                data: JSON.stringify(clsPostAssemblyOrderList),
+                success: function (data) {
+                    var obj = JSON.parse(data.message);
+                    var ddlColorName = '<option value="0">--Select the Color--</option>';
+                    for (var i = 0; i < obj.length; i++) {
+                        ddlColorName += '<option value="' + obj[i].ColorName + '">' + obj[i].ColorName + '</option>';
+                    }
+                    $("#ddlColorName").append(ddlColorName);
+                },
+                error: function (err) {
+                    alert(err);
+                }
+            });
+        }
+
+
+        function Fn_Fetch_OrderNumberWiseSize() {
+
+            $("#ddlSizeName").empty();
+
+            var clsPostAssemblyOrderList = {};
+            clsPostAssemblyOrderList.OrderNo = $("#ddlOrderNo").val();
+
+            $.ajax({
+                type: "POST",
+                url: "/PostAssembly/Fn_Fetch_OrderNumberWiseSize",
+                contentType: "application/json;charset=utf-8",
+                dataType: "json",
+                data: JSON.stringify(clsPostAssemblyOrderList),
+                success: function (data) {
+                    var obj = JSON.parse(data.message);
+                    var ddlSizeName = '<option value="0">--Select the Size--</option>';
+                    for (var i = 0; i < obj.length; i++) {
+                        ddlSizeName += '<option value="' + obj[i].SizeName + '">' + obj[i].SizeName + '</option>';
+                    }
+                    $("#ddlSizeName").append(ddlSizeName);
+                },
+                error: function (err) {
+                    alert(err);
+                }
+            });
+        }
+
+
+
+        // var currentPage = 1;
+        // var pageSize = 500;
+        // var isLoading = false;
+        // var hasMoreData = true;
+        // var rCount = 0;
+        // var totalRows = 0;
+        // var sizeColumns = [];
+
+
+        // function Fn_EscapeHtml(value) {
+        //     return $("<div>").text(value == null ? "" : value).html();
+        // }
+
+
+        // // Sort size columns numerically where possible
+        // function Fn_SortSizeColumns(columns) {
+
+        //     return columns.sort(function (a, b) {
+
+        //         var numA = Number(a);
+        //         var numB = Number(b);
+
+        //         if (a !== "" && b !== "" && Number.isFinite(numA) && Number.isFinite(numB)) {
+        //             return numA - numB;
+        //         }
+
+        //         return a.localeCompare(b, undefined, {
+        //             numeric: true,
+        //             sensitivity: "base"
+        //         });
+
+        //     });
+
+        // }
+
+
+        // function Fn_ResetPostAssemblyReport() {
+
+        //     currentPage = 1;
+        //     rCount = 0;
+        //     totalRows = 0;
+        //     hasMoreData = true;
+        //     sizeColumns = [];
+        //     grandTotalQty = 0;
+
+        //     $("#tbodyDateWiseReport").empty();
+        //     $("#theadDateWiseReport").html(`
+        //             <tr>
+        //                 <th>Style Code</th>
+        //                 <th>Buyer</th>
+        //                 <th>Order</th>
+        //                 <th>Color</th>
+        //                 <th>Code</th>
+        //                 <th>Name</th>
+        //                 <th>Scan Date</th>
+        //                 <th>Total Qty</th>
+        //             </tr>
+        //         `);
+
+        //     //$("#spTotalRowCount").html("Total Rows: 0 / 0");
+        // }
+
+
+        // // Generate dynamic headers
+        // function Fn_GenerateSizeHeaders() {
+
+        //     var headerHtml = "";
+
+        //     headerHtml += "<tr>";
+        //     headerHtml += "<th>Style Code</th>";
+        //     headerHtml += "<th>Buyer</th>";
+        //     headerHtml += "<th>Order</th>";
+        //     headerHtml += "<th>Color</th>";
+        //     headerHtml += "<th>Code</th>";
+        //     headerHtml += "<th>Name</th>";
+        //     headerHtml += "<th>Scan Date</th>";
+
+        //     // Dynamic size headings
+        //     for (var i = 0; i < sizeColumns.length; i++) {
+
+        //         headerHtml += "<th class='text-center'>" + Fn_EscapeHtml(sizeColumns[i]) + "</th>";
+
+        //     }
+
+        //     headerHtml += "<th>Total Qty</th>";
+        //     headerHtml += "</tr>";
+        //     $("#theadDateWiseReport").html(headerHtml);
+
+        // }
+
+
+        // function Fn_Fetch_PostAssemblyReport(isScroll = false) {
+        //     // New search
+        //     if (!isScroll) {
+
+        //         if (isLoading) {
+        //             return;
+        //         }
+        //         Fn_ResetPostAssemblyReport();
+        //     }
+
+        //     // Prevent duplicate requests
+        //     if (isLoading || !hasMoreData) {
+        //         return;
+        //     }
+
+        //     var clsPostAssemblyReport = {};
+
+        //     clsPostAssemblyReport.PageNumber = currentPage;
+        //     clsPostAssemblyReport.PageSize = pageSize;
+        //     clsPostAssemblyReport.FromDate = $("#txtFromDate").val();
+        //     clsPostAssemblyReport.ToDate = $("#txtToDate").val();
+        //     clsPostAssemblyReport.OrderNo = $("#ddlOrderNo").val() == 0 ? null : $("#ddlOrderNo").val();
+        //     clsPostAssemblyReport.OperationNo = $("#ddlOperationNo").val() == 0 ? null : $("#ddlOperationNo").val();
+        //     clsPostAssemblyReport.LineName = $("#ddlLineName").val() == 0 ? null : $("#ddlLineName").val();
+        //     clsPostAssemblyReport.ColorName = $("#ddlColorName").val() == 0 ? null : $("#ddlColorName").val();
+        //     clsPostAssemblyReport.SizeName = $("#ddlSizeName").val() == 0 ? null : $("#ddlSizeName").val();
+        //     clsPostAssemblyReport.BuyerCustomer = $("#ddlCustomerName").val() == 0 ? null : $("#ddlCustomerName").val();
+        //     clsPostAssemblyReport.AppEmpID = $("#ddlOperator").val() == 0 ? null : $("#ddlOperator").val();
+
+        //     isLoading = true;
+
+        //     $.ajax({
+        //         type: "POST",
+        //         url: "/PostAssembly/Fn_Fetch_PostAssemblyReport",
+        //         contentType: "application/json;charset=utf-8",
+        //         dataType: "json",
+        //         data: JSON.stringify(clsPostAssemblyReport),
+        //         beforeSend: function () {
+        //             $("#loader").show();
+        //         },
+        //         success: function (data) {
+        //             var obj = typeof data.message === "string" ? JSON.parse(data.message) : data.message;
+        //             if (!obj || obj.length === 0) {
+        //                 hasMoreData = false;
+        //                 return;
+        //             }
+
+        //             // Check response status
+        //             if (obj[0].vErrorCode != 200 || obj[0].vErrorMsg != "Success") {
+        //                 hasMoreData = false;
+
+        //                 if (!isScroll) {
+        //                     $("#tbodyDateWiseReport").empty();
+        //                     $("#spTotalRowCount").html("Total Rows: 0 / 0");
+        //                 }
+
+        //                 if (obj[0].vErrorMsg != "No records found") {
+        //                     Swal.fire({ title: "", text: obj[0].vErrorMsg || "No records found", icon: "info" });
+        //                 }
+        //                 return;
+        //             }
+
+        //             // Total records count
+        //             totalRows = parseInt(obj[0].TotalRows || 0, 10);
+
+        //             // Get dynamic size names from API
+        //             if (currentPage === 1) {
+
+        //                 sizeColumns = Object.keys(obj[0].SizeQuantities || {});
+
+        //                 // Sort sizes numerically
+        //                 Fn_SortSizeColumns(sizeColumns);
+
+        //                 // Generate dynamic table headers
+        //                 Fn_GenerateSizeHeaders();
+
+        //             }
+
+        //             // Generate table body
+        //             var html = "";
+
+        //             for (var i = 0; i < obj.length; i++) {
+
+        //                 html += "<tr>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].StyleCode) + "</td>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].BuyerCustomer) + "</td>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].OrderNo) + "</td>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].ColorName) + "</td>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].AppEmpID) + "</td>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].AppEmpName) + "</td>";
+        //                 html += "<td>" + Fn_EscapeHtml(obj[i].ScanDate) + "</td>";
+
+        //                 // Display each size quantity
+        //                 var sizeData = obj[i].SizeQuantities || {};
+
+        //                 for (var j = 0; j < sizeColumns.length; j++) {
+
+        //                     var sizeName = sizeColumns[j];
+        //                     var qty = sizeData[sizeName] || 0;
+        //                     html += "<td class='text-center'>" + qty + "</td>";
+
+        //                 }
+
+        //                 // Total quantity
+        //                 html += "<td class='text-center fw-bold'>" + (obj[i].TotalQty || 0) + "</td>";
+        //                 html += "</tr>";
+        //                 rCount++;
+
+        //             }
+
+        //             // Append rows
+        //             $("#tbodyDateWiseReport").append(html);
+
+        //             // Update total records count
+        //             $("#spTotalRowCount").html("Total Rows: " + rCount + " / " + totalRows);
+
+        //             // Next page
+        //             currentPage++;
+
+        //             // Stop pagination when all records are loaded
+        //             if (rCount >= totalRows || obj.length < pageSize) {
+        //                 hasMoreData = false;
+        //             }
+        //         },
+        //         error: function () {
+        //             Swal.fire({ title: "", text: "Error while fetching data.", icon: "error" });
+        //         },
+        //         complete: function () {
+        //             $("#loader").hide();
+        //             isLoading = false;
+        //         }
+        //     });
+        // }
+
+
+        // function Fn_PostAssemDateWiseExcelFileDownload() {
+
+        //     var fileName = "PostAssemblyExcel.xlsx";
+
+        //     var clsPostAssemblyReport = {};
+
+        //     clsPostAssemblyReport.PageNumber = currentPage;
+        //     clsPostAssemblyReport.PageSize = pageSize;
+        //     clsPostAssemblyReport.ExportAll = true;
+        //     clsPostAssemblyReport.FromDate = $("#txtFromDate").val();
+        //     clsPostAssemblyReport.ToDate = $("#txtToDate").val();
+        //     clsPostAssemblyReport.OrderNo = $("#ddlOrderNo").val() == 0 ? null : $("#ddlOrderNo").val();
+        //     clsPostAssemblyReport.OperationNo = $("#ddlOperationNo").val() == 0 ? null : $("#ddlOperationNo").val();
+        //     clsPostAssemblyReport.LineName = $("#ddlLineName").val() == 0 ? null : $("#ddlLineName").val();
+        //     clsPostAssemblyReport.ColorName = $("#ddlColorName").val() == 0 ? null : $("#ddlColorName").val();
+        //     clsPostAssemblyReport.SizeName = $("#ddlSizeName").val() == 0 ? null : $("#ddlSizeName").val();
+        //     clsPostAssemblyReport.AppEmpID = $("#ddlOperator").val() == 0 ? null : $("#ddlOperator").val();
+        //     clsPostAssemblyReport.BuyerCustomer = $("#ddlCustomerName").val() == 0 ? null : $("#ddlCustomerName").val();
+
+        //     $.ajax({
+        //         type: "POST",
+        //         url: "/PostAssembly/Fn_Fetch_PostAssemblyReport",
+        //         contentType: "application/json;charset=utf-8",
+        //         dataType: "json",
+        //         data: JSON.stringify(clsPostAssemblyReport),
+        //         beforeSend: function () {
+        //             $("#loader").show();
+        //         },
+        //         success: function (data) {
+        //             var obj = typeof data.message === "string" ? JSON.parse(data.message) : data.message;
+
+        //             if (!obj || obj.length === 0 || obj[0].vErrorCode != 200) {
+
+        //                 Swal.fire({ title: "", text: obj && obj.length ? obj[0].vErrorMsg : "No records found.", icon: "warning" });
+        //                 return;
+
+        //             }
+
+        //             // Get dynamic sizes
+        //             var sizeColumns = Object.keys(obj[0].SizeQuantities || {});
+
+        //             // Sort numeric sizes
+        //             sizeColumns.sort(function (a, b) {
+
+        //                 var numA = Number(a);
+        //                 var numB = Number(b);
+
+        //                 if (Number.isFinite(numA) &&
+        //                     Number.isFinite(numB)) {
+        //                     return numA - numB;
+        //                 }
+
+        //                 return a.localeCompare(b, undefined, {
+        //                     numeric: true,
+        //                     sensitivity: "base"
+        //                 });
+
+        //             });
+
+
+        //             // Excel headers
+        //             var headers = [
+        //                 "StyleCode",
+        //                 "Buyer",
+        //                 "Order",
+        //                 "Color",
+        //                 "Code",
+        //                 "Name",
+        //                 "Scan Date"
+        //             ];
+
+
+        //             // Add dynamic size columns
+        //             sizeColumns.forEach(function (size) {
+        //                 headers.push(size);
+        //             });
+
+        //             headers.push("Total Qty");
+
+        //             // Excel data
+        //             var excelData = [];
+        //             excelData.push(headers);
+
+        //             // Add all records
+        //             obj.forEach(function (item) {
+
+        //                 var rowData = [];
+
+        //                 rowData.push(item.StyleCode || "");
+        //                 rowData.push(item.BuyerCustomer || "");
+        //                 rowData.push(item.OrderNo || "");
+        //                 rowData.push(item.ColorName || "");
+        //                 rowData.push(item.AppEmpID || "");
+        //                 rowData.push(item.AppEmpName || "");
+        //                 rowData.push(item.ScanDate || "");
+
+        //                 var sizeData = item.SizeQuantities || {};
+
+        //                 sizeColumns.forEach(function (size) {
+        //                     rowData.push(
+        //                         Number(sizeData[size] || 0)
+        //                     );
+        //                 });
+
+        //                 rowData.push(Number(item.TotalQty || 0));
+        //                 excelData.push(rowData);
+
+        //             });
+
+        //             // Create worksheet
+        //             var worksheet = XLSX.utils.aoa_to_sheet(excelData);
+
+        //             // Set column widths
+        //             worksheet["!cols"] = headers.map(function (header) {
+        //                 return {
+        //                     wch: Math.max(String(header).length + 5, 12)
+        //                 };
+
+        //             });
+
+        //             // Create workbook
+        //             var workbook = XLSX.utils.book_new();
+
+        //             XLSX.utils.book_append_sheet(workbook, worksheet, "PostAssemblyReport");
+
+        //             // Download file
+        //             XLSX.writeFile(workbook, fileName);
+
+        //             Swal.fire({ title: "Success", text: "Excel downloaded successfully. Total Records: " + obj.length, icon: "success" });
+
+        //         },
+        //         error: function () {
+        //             Swal.fire({ title: "", text: "Error while exporting Excel.", icon: "error" });
+        //         },
+        //         complete: function () {
+        //             $("#loader").hide();
+        //         }
+        //     });
+
+        // }
+
+
+
 
         var currentPage = 1;
         var pageSize = 500;
@@ -91,8 +545,10 @@
         var rCount = 0;
         var totalRows = 0;
         var sizeColumns = [];
+        var grandTotalQty = 0;
 
 
+        // Escape HTML
         function Fn_EscapeHtml(value) {
             return $("<div>").text(value == null ? "" : value).html();
         }
@@ -120,7 +576,7 @@
         }
 
 
-        // Reset report
+        // Reset Report
         function Fn_ResetPostAssemblyReport() {
 
             currentPage = 1;
@@ -128,20 +584,23 @@
             totalRows = 0;
             hasMoreData = true;
             sizeColumns = [];
+            grandTotalQty = 0;
 
             $("#tbodyDateWiseReport").empty();
-            $("#theadDateWiseReport").html(`
-                    <tr>
-                        <th>Style Code</th>
-                        <th>Buyer</th>
-                        <th>Order</th>
-                        <th>Color</th>
-                        <th>Scan Date</th>
-                        <th>Total Qty</th>
-                    </tr>
-                `);
 
-            //$("#spTotalRowCount").html("Total Rows: 0 / 0");
+            $("#theadDateWiseReport").html(`
+            <tr>
+                <th>Style Code</th>
+                <th>Buyer</th>
+                <th>Order</th>
+                <th>Color</th>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Scan Date</th>
+                <th>Total Qty</th>
+            </tr>
+        `);
+
         }
 
 
@@ -155,26 +614,48 @@
             headerHtml += "<th>Buyer</th>";
             headerHtml += "<th>Order</th>";
             headerHtml += "<th>Color</th>";
+            headerHtml += "<th>Code</th>";
+            headerHtml += "<th>Name</th>";
             headerHtml += "<th>Scan Date</th>";
 
             // Dynamic size headings
             for (var i = 0; i < sizeColumns.length; i++) {
-
                 headerHtml += "<th class='text-center'>" + Fn_EscapeHtml(sizeColumns[i]) + "</th>";
-
             }
 
             headerHtml += "<th>Total Qty</th>";
             headerHtml += "</tr>";
+
             $("#theadDateWiseReport").html(headerHtml);
 
         }
 
-        // Fetch report
+
+        // Append Grand Total Row
+        function Fn_AppendGrandTotalRow() {
+
+            // Remove existing Grand Total row if present
+            $("#tbodyDateWiseReport tr.grand-total-row").remove();
+
+            var totalColumns = 8 + sizeColumns.length;
+
+            var grandTotalHtml = "";
+
+            grandTotalHtml += "<tr class='table-warning fw-bold grand-total-row' style='background-color: #fff3cd;'>";
+            grandTotalHtml += "<td colspan='" + (totalColumns - 1) + "' class='text-end'><b>Grand Total</b></td>";
+            grandTotalHtml += "<td class='text-center'>" + "<b>" + grandTotalQty.toLocaleString("en-IN") + "</b>" + "</td>";
+            grandTotalHtml += "</tr>";
+
+            $("#tbodyDateWiseReport").append(grandTotalHtml);
+
+        }
+
+
+        // Fetch Post Assembly Report
         function Fn_Fetch_PostAssemblyReport(isScroll = false) {
+
             // New search
             if (!isScroll) {
-
                 if (isLoading) {
                     return;
                 }
@@ -198,6 +679,7 @@
             clsPostAssemblyReport.ColorName = $("#ddlColorName").val() == 0 ? null : $("#ddlColorName").val();
             clsPostAssemblyReport.SizeName = $("#ddlSizeName").val() == 0 ? null : $("#ddlSizeName").val();
             clsPostAssemblyReport.BuyerCustomer = $("#ddlCustomerName").val() == 0 ? null : $("#ddlCustomerName").val();
+            clsPostAssemblyReport.AppEmpID = $("#ddlOperator").val() == 0 ? null : $("#ddlOperator").val();
 
             isLoading = true;
 
@@ -212,13 +694,16 @@
                 },
                 success: function (data) {
                     var obj = typeof data.message === "string" ? JSON.parse(data.message) : data.message;
+
                     if (!obj || obj.length === 0) {
                         hasMoreData = false;
                         return;
                     }
 
+
                     // Check response status
                     if (obj[0].vErrorCode != 200 || obj[0].vErrorMsg != "Success") {
+
                         hasMoreData = false;
 
                         if (!isScroll) {
@@ -229,58 +714,56 @@
                         if (obj[0].vErrorMsg != "No records found") {
                             Swal.fire({ title: "", text: obj[0].vErrorMsg || "No records found", icon: "info" });
                         }
+
                         return;
                     }
+
 
                     // Total records count
                     totalRows = parseInt(obj[0].TotalRows || 0, 10);
 
+
                     // Get dynamic size names from API
                     if (currentPage === 1) {
-
-                        sizeColumns = Object.keys(
-                            obj[0].SizeQuantities || {}
-                        );
-
-                        // Sort sizes numerically
+                        sizeColumns = Object.keys(obj[0].SizeQuantities || {});
                         Fn_SortSizeColumns(sizeColumns);
-
-                        // Generate dynamic table headers
                         Fn_GenerateSizeHeaders();
-
                     }
 
                     // Generate table body
                     var html = "";
 
                     for (var i = 0; i < obj.length; i++) {
-
                         html += "<tr>";
                         html += "<td>" + Fn_EscapeHtml(obj[i].StyleCode) + "</td>";
                         html += "<td>" + Fn_EscapeHtml(obj[i].BuyerCustomer) + "</td>";
                         html += "<td>" + Fn_EscapeHtml(obj[i].OrderNo) + "</td>";
                         html += "<td>" + Fn_EscapeHtml(obj[i].ColorName) + "</td>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].AppEmpID) + "</td>";
+                        html += "<td>" + Fn_EscapeHtml(obj[i].AppEmpName) + "</td>";
                         html += "<td>" + Fn_EscapeHtml(obj[i].ScanDate) + "</td>";
+
 
                         // Display each size quantity
                         var sizeData = obj[i].SizeQuantities || {};
 
                         for (var j = 0; j < sizeColumns.length; j++) {
-
                             var sizeName = sizeColumns[j];
-                            var qty = sizeData[sizeName] || 0;
+                            var qty = Number(sizeData[sizeName] || 0);
                             html += "<td class='text-center'>" + qty + "</td>";
-
                         }
 
                         // Total quantity
-                        html += "<td class='text-center fw-bold'>" + (obj[i].TotalQty || 0) + "</td>";
+                        var totalQty = Number(obj[i].TotalQty || 0);
+                        html += "<td class='text-center fw-bold'>" + totalQty + "</td>";
+
+                        // Calculate Grand Total across all pages
+                        grandTotalQty += totalQty;
                         html += "</tr>";
                         rCount++;
-
                     }
 
-                    // Append rows
+                    // Append records
                     $("#tbodyDateWiseReport").append(html);
 
                     // Update total records count
@@ -292,6 +775,8 @@
                     // Stop pagination when all records are loaded
                     if (rCount >= totalRows || obj.length < pageSize) {
                         hasMoreData = false;
+                        // Append Grand Total as the last row
+                        Fn_AppendGrandTotalRow();
                     }
                 },
                 error: function () {
@@ -305,13 +790,13 @@
         }
 
 
+        // Excel Export
         function Fn_PostAssemDateWiseExcelFileDownload() {
 
             var fileName = "PostAssemblyExcel.xlsx";
 
             var clsPostAssemblyReport = {};
-
-            clsPostAssemblyReport.PageNumber = currentPage;
+            clsPostAssemblyReport.PageNumber = 1;
             clsPostAssemblyReport.PageSize = pageSize;
             clsPostAssemblyReport.ExportAll = true;
             clsPostAssemblyReport.FromDate = $("#txtFromDate").val();
@@ -321,7 +806,9 @@
             clsPostAssemblyReport.LineName = $("#ddlLineName").val() == 0 ? null : $("#ddlLineName").val();
             clsPostAssemblyReport.ColorName = $("#ddlColorName").val() == 0 ? null : $("#ddlColorName").val();
             clsPostAssemblyReport.SizeName = $("#ddlSizeName").val() == 0 ? null : $("#ddlSizeName").val();
+            clsPostAssemblyReport.AppEmpID = $("#ddlOperator").val() == 0 ? null : $("#ddlOperator").val();
             clsPostAssemblyReport.BuyerCustomer = $("#ddlCustomerName").val() == 0 ? null : $("#ddlCustomerName").val();
+
 
             $.ajax({
                 type: "POST",
@@ -336,32 +823,18 @@
                     var obj = typeof data.message === "string" ? JSON.parse(data.message) : data.message;
 
                     if (!obj || obj.length === 0 || obj[0].vErrorCode != 200) {
-
                         Swal.fire({ title: "", text: obj && obj.length ? obj[0].vErrorMsg : "No records found.", icon: "warning" });
                         return;
 
                     }
 
+
                     // Get dynamic sizes
                     var sizeColumns = Object.keys(obj[0].SizeQuantities || {});
 
+
                     // Sort numeric sizes
-                    sizeColumns.sort(function (a, b) {
-
-                        var numA = Number(a);
-                        var numB = Number(b);
-
-                        if (Number.isFinite(numA) &&
-                            Number.isFinite(numB)) {
-                            return numA - numB;
-                        }
-
-                        return a.localeCompare(b, undefined, {
-                            numeric: true,
-                            sensitivity: "base"
-                        });
-
-                    });
+                    Fn_SortSizeColumns(sizeColumns);
 
 
                     // Excel headers
@@ -370,6 +843,8 @@
                         "Buyer",
                         "Order",
                         "Color",
+                        "Code",
+                        "Name",
                         "Scan Date"
                     ];
 
@@ -385,53 +860,83 @@
                     var excelData = [];
                     excelData.push(headers);
 
+                    // Grand Total variable
+                    var grandTotalQty = 0;
+
                     // Add all records
                     obj.forEach(function (item) {
 
                         var rowData = [];
-
                         rowData.push(item.StyleCode || "");
                         rowData.push(item.BuyerCustomer || "");
                         rowData.push(item.OrderNo || "");
                         rowData.push(item.ColorName || "");
+                        rowData.push(item.AppEmpID || "");
+                        rowData.push(item.AppEmpName || "");
                         rowData.push(item.ScanDate || "");
 
+                        // Dynamic size quantities
                         var sizeData = item.SizeQuantities || {};
 
                         sizeColumns.forEach(function (size) {
-                            rowData.push(
-                                Number(sizeData[size] || 0)
-                            );
+                            rowData.push(Number(sizeData[size] || 0));
                         });
 
-                        rowData.push(Number(item.TotalQty || 0));
+
+                        // Total Qty
+                        var totalQty = Number(item.TotalQty || 0);
+
+                        rowData.push(totalQty);
+
+                        // Calculate Grand Total
+                        grandTotalQty += totalQty;
+
                         excelData.push(rowData);
 
                     });
+
+
+                    // Add Grand Total as the last row
+                    var grandTotalRow = new Array(headers.length).fill("");
+
+                    // Grand Total label
+                    grandTotalRow[headers.length - 2] = "Grand Total";
+
+                    // Grand Total Qty
+                    grandTotalRow[headers.length - 1] = grandTotalQty;
+
+                    // Append Grand Total row
+                    excelData.push(grandTotalRow);
 
                     // Create worksheet
                     var worksheet = XLSX.utils.aoa_to_sheet(excelData);
 
                     // Set column widths
                     worksheet["!cols"] = headers.map(function (header) {
-                        return {
-                            wch: Math.max(String(header).length + 5, 12)
-                        };
+
+                        return { wch: Math.max(String(header).length + 5, 12) };
 
                     });
+
+
+                    // Style Grand Total row
+                    var grandTotalRowIndex = excelData.length - 1;
+
+                    var firstColumn = XLSX.utils.encode_cell({ r: grandTotalRowIndex, c: 0 });
+
+                    var lastColumn = XLSX.utils.encode_cell({ r: grandTotalRowIndex, c: headers.length - 1 });
+
 
                     // Create workbook
                     var workbook = XLSX.utils.book_new();
 
                     XLSX.utils.book_append_sheet(workbook, worksheet, "PostAssemblyReport");
 
-                    // Download file
+                    // Download Excel
                     XLSX.writeFile(workbook, fileName);
 
-                    Swal.fire({ title: "Success", text: "Excel downloaded successfully. Total Records: " + obj.length, icon: "success" });
-
+                    Swal.fire({ title: "Success", text: "Excel downloaded successfully. Total Records: " + obj.length + " | Grand Total Qty: " + grandTotalQty.toLocaleString("en-IN"), icon: "success" });
                 },
-
                 error: function () {
                     Swal.fire({ title: "", text: "Error while exporting Excel.", icon: "error" });
                 },
@@ -441,7 +946,6 @@
             });
 
         }
-
 
 
     </script>
@@ -499,7 +1003,7 @@
                             <div class="col-sm-3">
                                 <div class="form-group">
                                     <label class="form-label">Order No</label>
-                                    <select id="ddlOrderNo" name="ddlOrderNo" class="form-control">
+                                    <select id="ddlOrderNo" name="ddlOrderNo" class="form-control" onchange="Fn_Fetch_OrderNumberWiseColor();Fn_Fetch_OrderNumberWiseSize();">
                                     </select>
                                 </div>
                             </div>
@@ -516,6 +1020,14 @@
                                 <div class="form-group">
                                     <label class="form-label">Line Name</label>
                                     <select id="ddlLineName" name="ddlLineName" class="form-control">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label class="form-label">Operator</label>
+                                    <select id="ddlOperator" name="ddlOperator" class="form-control">
                                     </select>
                                 </div>
                             </div>
@@ -544,7 +1056,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-sm-12">
+                            <div class="col-sm-9" style="margin-top: 2%;">
                                 <button type="submit" id="btnExport" name="btnExport" class="btn btn-success pull-right" onclick="Fn_PostAssemDateWiseExcelFileDownload();">Export</button>
                                 <button type="submit" id="btnSubmit" name="btnSubmit" class="btn btn-primary pull-right" onclick="Fn_Fetch_PostAssemblyReport();" style="margin-right: 0.5%;">Show</button>
                             </div>
@@ -578,6 +1090,8 @@
                                         <th>Buyer</th>
                                         <th>Order</th>
                                         <th>Color</th>
+                                        <th>Code</th>
+                                        <th>Name</th>
                                         <th>Scan Date</th>
                                         <th>Total Qty</th>
                                     </tr>
